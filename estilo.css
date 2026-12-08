@@ -43,7 +43,9 @@ body {
 .hero {
   position: relative;
   min-height: 85vh;
-  background: url("fundo-hero.jpg") center/cover no-repeat;
+  background:
+    radial-gradient(ellipse at center, rgba(0, 255, 102, 0.12) 0%, transparent 60%),
+    linear-gradient(180deg, #0d0e12 0%, #11141a 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -95,7 +97,7 @@ body {
 }
 
 .hero h1 {
-  font-size: 2.8rem;
+  font-size: clamp(2rem, 6vw, 2.8rem);
   font-weight: 900;
   letter-spacing: 2px;
   margin-bottom: 15px;
@@ -192,12 +194,14 @@ h2 {
 /* 📸 FOTO DO COACH AJUSTADA */
 .foto-coach {
   width: 100%;
+  height: auto;
   max-height: 450px;
   object-fit: cover;
   object-position: top center;
   border-radius: 15px;
   border: 2px solid var(--cor-neon);
   box-shadow: 0 0 20px rgba(0, 255, 102, 0.25);
+  display: block;
 }
 
 .texto-coach {
@@ -274,6 +278,28 @@ h2 {
   object-fit: cover;
   margin-bottom: 15px;
   border: 2px solid var(--cor-neon);
+}
+
+.foto-aluno-placeholder {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  margin: 0 auto 15px;
+  border: 2px solid var(--cor-neon);
+  background-color: var(--bg-input);
+  color: var(--cor-neon);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+
+.depoimentos-intro {
+  text-align: center;
+  color: var(--texto-cinza);
+  max-width: 700px;
+  margin: 0 auto;
 }
 
 .card-depoimento h3 {
