@@ -275,7 +275,7 @@ h2 {
 }
 
 .trilho-depoimentos .card-depoimento {
-  flex: 0 0 min(340px, 85%);
+  flex: 0 0 min(420px, 92%);
   scroll-snap-align: center;
 }
 
@@ -494,6 +494,23 @@ h2 {
    📱 ADAPTAÇÃO PARA CELULAR (RESPONSIVIDADE)
    ========================================================================== */
 @media (max-width: 768px) {
+  .carrossel-depoimentos {
+    gap: 0;
+  }
+
+  .seta-carrossel {
+    display: none;
+  }
+
+  .trilho-depoimentos {
+    gap: 12px;
+  }
+
+  .trilho-depoimentos .card-depoimento {
+    flex: 0 0 92%;
+    padding: 25px 22px;
+  }
+
   .hero h1 {
     font-size: 2rem;
   }
