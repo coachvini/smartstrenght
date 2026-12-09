@@ -103,7 +103,9 @@
         <h2>HISTÓRIAS DE <span class="highlight">PERFORMANCE</span></h2>
         <p class="depoimentos-intro">Os primeiros depoimentos dos alunos chegam em breve, com foto e história real de cada um.</p>
 
-        <div class="grid-depoimentos">
+        <div class="carrossel-depoimentos" id="carrossel-depoimentos">
+          <button class="seta-carrossel" id="seta-anterior" type="button" aria-label="Depoimento anterior">‹</button>
+          <div class="trilho-depoimentos" id="trilho-depoimentos">
           <!-- Card 1 -->
           <div class="card-depoimento">
             <div class="foto-aluno-placeholder" aria-hidden="true">?</div>
@@ -133,7 +135,10 @@
               "Depoimento em breve."
             </p>
           </div>
+          </div>
+          <button class="seta-carrossel" id="seta-proximo" type="button" aria-label="Próximo depoimento">›</button>
         </div>
+        <div class="bolinhas-carrossel" id="bolinhas-carrossel" aria-label="Escolher depoimento"></div>
       </section>
 
       <!-- 📲 SEÇÃO DE CAPTURA / FORMULÁRIO -->
