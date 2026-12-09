@@ -31,10 +31,21 @@ formConsultoria.addEventListener("submit", function (evento) {
   var trilho = document.getElementById("trilho-depoimentos");
   var bolinhas = document.getElementById("bolinhas-carrossel");
   if (!trilho || !bolinhas) return;
+  var originais = Array.from(trilho.querySelectorAll(".card-depoimento"));
+  var totalOriginais = originais.length;
+  // Clona os cards no final do trilho para o giro ser contínuo: quando
+  // chega no último, ele avança para a cópia do primeiro e depois volta
+  // para o primeiro de verdade sem animação, sem o usuário perceber.
+  originais.forEach(function (card) {
+    var clone = card.cloneNode(true);
+    clone.setAttribute("aria-hidden", "true");
+    trilho.appendChild(clone);
+  });
   var cards = trilho.querySelectorAll(".card-depoimento");
   var indiceAtual = 0;
   var timer = null;
-  cards.forEach(function (_, i) {
+  var resetando = false;
+  originais.forEach(function (_, i) {
     var botao = document.createElement("button");
     botao.type = "button";
     botao.setAttribute("aria-label", "Ir para o depoimento " + (i + 1));
@@ -43,11 +54,29 @@ formConsultoria.addEventListener("submit", function (evento) {
   });
   function atualizarBolinhas() {
     var botoes = bolinhas.querySelectorAll("button");
-    botoes.forEach(function (botao, i) { botao.classList.toggle("ativa", i === indiceAtual); });
+    botoes.forEach(function (botao, i) { botao.classList.toggle("ativa", i === indiceAtual % totalOriginais); });
+  }
+  function rolarPara(card, suave) {
+    var esquerda = card.offsetLeft - (trilho.clientWidth - card.offsetWidth) / 2;
+    trilho.scrollTo({ left: esquerda, behavior: suave ? "smooth" : "auto" });
   }
   function irPara(i) {
-    indiceAtual = (i + cards.length) % cards.length;
-    cards[indiceAtual].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    if (i >= totalOriginais) {
+      // Vai para a cópia do primeiro card, avançando para frente, e
+      // depois volta para o primeiro de verdade sem animação.
+      var alvo = i % totalOriginais;
+      indiceAtual = alvo;
+      rolarPara(cards[i], true);
+      atualizarBolinhas();
+      resetando = true;
+      setTimeout(function () {
+        rolarPara(cards[alvo], false);
+        resetando = false;
+      }, 700);
+      return;
+    }
+    indiceAtual = (i + totalOriginais) % totalOriginais;
+    rolarPara(cards[indiceAtual], true);
     atualizarBolinhas();
   }
   function avancar() { irPara(indiceAtual + 1); }
@@ -61,7 +90,7 @@ formConsultoria.addEventListener("submit", function (evento) {
       var distancia = Math.abs(card.offsetLeft + card.offsetWidth / 2 - centro);
       if (distancia < menorDistancia) { menorDistancia = distancia; maisProximo = i; }
     });
-    indiceAtual = maisProximo; atualizarBolinhas();
+    indiceAtual = maisProximo % totalOriginais; atualizarBolinhas();
   }, { passive: true });
   var carrossel = document.getElementById("carrossel-depoimentos");
   carrossel.addEventListener("mouseenter", function () { clearInterval(timer); });
