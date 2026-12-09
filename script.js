@@ -24,18 +24,18 @@ formConsultoria.addEventListener("submit", function (evento) {
   window.open(linkWhatsApp, "_blank");
 });
 
-// Carrossel de depoimentos: passa sozinho a cada 5 segundos, pausa quando
-// a pessoa passa o mouse ou toca nele, e pode ser controlado pelas setas,
-// pelas bolinhas ou arrastando para o lado no celular.
+// Carrossel de depoimentos em loop infinito: passa sozinho a cada
+// 5 segundos, pausa quando a pessoa passa o mouse ou toca nele, e pode
+// ser controlado pelas setas, pelas bolinhas ou arrastando no celular.
+// O giro nunca para no último card: os cards são clonados no final do
+// trilho, então do último ele avança para a cópia do primeiro e, quando
+// a rolagem termina, volta para o primeiro de verdade sem animação.
 (function () {
   var trilho = document.getElementById("trilho-depoimentos");
   var bolinhas = document.getElementById("bolinhas-carrossel");
   if (!trilho || !bolinhas) return;
   var originais = Array.from(trilho.querySelectorAll(".card-depoimento"));
-  var totalOriginais = originais.length;
-  // Clona os cards no final do trilho para o giro ser contínuo: quando
-  // chega no último, ele avança para a cópia do primeiro e depois volta
-  // para o primeiro de verdade sem animação, sem o usuário perceber.
+  var total = originais.length;
   originais.forEach(function (card) {
     var clone = card.cloneNode(true);
     clone.setAttribute("aria-hidden", "true");
@@ -44,59 +44,78 @@ formConsultoria.addEventListener("submit", function (evento) {
   var cards = trilho.querySelectorAll(".card-depoimento");
   var indiceAtual = 0;
   var timer = null;
+  var pausado = false;
   var resetando = false;
+  var voltas = 0;
+  var limiteVoltas = 5;
   originais.forEach(function (_, i) {
     var botao = document.createElement("button");
     botao.type = "button";
     botao.setAttribute("aria-label", "Ir para o depoimento " + (i + 1));
-    botao.addEventListener("click", function () { irPara(i); reiniciar(); });
+    botao.addEventListener("click", function () { voltas = 0; irPara(i); agendar(); });
     bolinhas.appendChild(botao);
   });
   function atualizarBolinhas() {
     var botoes = bolinhas.querySelectorAll("button");
-    botoes.forEach(function (botao, i) { botao.classList.toggle("ativa", i === indiceAtual % totalOriginais); });
+    botoes.forEach(function (botao, i) { botao.classList.toggle("ativa", i === indiceAtual); });
   }
   function rolarPara(card, suave) {
+    // O CSS do trilho tem scroll-behavior smooth, então behavior "auto"
+    // sozinho não desliga a animação. Desliga direto no estilo na hora
+    // do salto de volta, senão o salto vira uma rolagem para trás.
+    trilho.style.scrollBehavior = suave ? "smooth" : "auto";
     var esquerda = card.offsetLeft - (trilho.clientWidth - card.offsetWidth) / 2;
     trilho.scrollTo({ left: esquerda, behavior: suave ? "smooth" : "auto" });
   }
+  function saltoParaPrimeiro(alvo) {
+    resetando = true;
+    rolarPara(cards[alvo], false);
+    indiceAtual = alvo;
+    atualizarBolinhas();
+    setTimeout(function () { resetando = false; }, 100);
+  }
   function irPara(i) {
-    if (i >= totalOriginais) {
-      // Vai para a cópia do primeiro card, avançando para frente, e
-      // depois volta para o primeiro de verdade sem animação.
-      var alvo = i % totalOriginais;
+    if (i >= total) {
+      var alvo = i % total;
+      voltas++;
       indiceAtual = alvo;
       rolarPara(cards[i], true);
       atualizarBolinhas();
-      resetando = true;
-      setTimeout(function () {
-        rolarPara(cards[alvo], false);
-        resetando = false;
-      }, 700);
+      // Espera a rolagem para a cópia terminar e só então salta de
+      // volta para o card de verdade, sem animação.
+      var feito = false;
+      var voltar = function () { if (!feito) { feito = true; saltoParaPrimeiro(alvo); } };
+      trilho.addEventListener("scrollend", voltar, { once: true });
+      setTimeout(voltar, 900);
       return;
     }
-    indiceAtual = (i + totalOriginais) % totalOriginais;
+    indiceAtual = (i + total) % total;
     rolarPara(cards[indiceAtual], true);
     atualizarBolinhas();
   }
-  function avancar() { irPara(indiceAtual + 1); }
-  function reiniciar() { clearInterval(timer); timer = setInterval(avancar, 5000); }
-  document.getElementById("seta-anterior").addEventListener("click", function () { irPara(indiceAtual - 1); reiniciar(); });
-  document.getElementById("seta-proximo").addEventListener("click", function () { avancar(); reiniciar(); });
+  function avancar() { irPara(indiceAtual + 1); agendar(); }
+  function agendar() {
+    clearTimeout(timer);
+    if (pausado || voltas >= limiteVoltas) return;
+    timer = setTimeout(avancar, 5000);
+  }
+  document.getElementById("seta-anterior").addEventListener("click", function () { voltas = 0; irPara(indiceAtual - 1); agendar(); });
+  document.getElementById("seta-proximo").addEventListener("click", function () { voltas = 0; avancar(); });
   trilho.addEventListener("scroll", function () {
+    if (resetando) return;
     var centro = trilho.scrollLeft + trilho.clientWidth / 2;
     var maisProximo = 0, menorDistancia = Infinity;
     cards.forEach(function (card, i) {
       var distancia = Math.abs(card.offsetLeft + card.offsetWidth / 2 - centro);
       if (distancia < menorDistancia) { menorDistancia = distancia; maisProximo = i; }
     });
-    indiceAtual = maisProximo % totalOriginais; atualizarBolinhas();
+    indiceAtual = maisProximo % total; atualizarBolinhas();
   }, { passive: true });
   var carrossel = document.getElementById("carrossel-depoimentos");
-  carrossel.addEventListener("mouseenter", function () { clearInterval(timer); });
-  carrossel.addEventListener("mouseleave", reiniciar);
-  carrossel.addEventListener("touchstart", function () { clearInterval(timer); }, { passive: true });
-  carrossel.addEventListener("touchend", reiniciar);
+  carrossel.addEventListener("mouseenter", function () { pausado = true; clearTimeout(timer); });
+  carrossel.addEventListener("mouseleave", function () { pausado = false; agendar(); });
+  carrossel.addEventListener("touchstart", function () { pausado = true; clearTimeout(timer); }, { passive: true });
+  carrossel.addEventListener("touchend", function () { pausado = false; agendar(); });
   atualizarBolinhas();
-  reiniciar();
+  agendar();
 })();
